@@ -39,7 +39,7 @@ CRITERIA = {
     ],
     "Wenig Daten": [
         ("few", "Es sind nur 25 Planungstage", lambda f: f["data"] == 25),
-        ("warning", "Die Planungstage versprechen mindestens 5 % mehr, als frische Tage halten", lambda f: f["optimism"] >= 5.0),
+        ("warning", "Die Planungstage versprechen mindestens 5 % mehr, als Out-of-Sample-Tage halten", lambda f: f["optimism"] >= 5.0),
         ("sweep_optimism", "Messreihe: die Selbsttäuschung liegt bei 25 Planungstagen im Mittel über 3 %", lambda f: f["sweep_optimism"] > 3.0),
         ("sweep_less", "Messreihe: der Vorsprung ist kleiner als im Standardfall", lambda f: f["sweep_gain"] < f["sweep_std_gain"]),
     ],

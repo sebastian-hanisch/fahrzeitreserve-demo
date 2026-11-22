@@ -88,7 +88,7 @@ with st.sidebar:
     st.select_slider("Gemeinsame Störungslage", options=C.CORR_OPTIONS, key="corr_select", format_func=lambda c: C.CORR_LABELS[c],
                      help="An einem Teil der Tage sind vier benachbarte Abschnitte für alle Züge dreimal so störanfällig (Wetter, Baustelle). Dann ist die Verspätung der Züge eines Tages verbunden.")
     st.select_slider("Planungstage (Szenarien)", options=C.DATA_OPTIONS, key="data_select",
-                     help="Wie viele beobachtete Tage das Optimum für seine Rechnung bekommt. Bewertet wird immer an frischen Tagen.")
+                     help="Wie viele beobachtete Tage das Optimum für seine Rechnung bekommt. Bewertet wird immer an Out-of-Sample-Tagen.")
     st.number_input("Zufalls-Seed", min_value=bounds("seed_input")[0], max_value=bounds("seed_input")[1], step=1, key="seed_input",
                     help="Bestimmt die Strecke: Fahrzeiten, Störanfälligkeit, Engpässe und das Fenster der Störungslage.")
     st.button("🎲 Neue Strecke würfeln", on_click=randomize_seed)
@@ -113,7 +113,7 @@ cols = st.columns(4 if "saa_blind" in results else 3)
 for col, key in zip(cols, [k for k in ("prop", "risk", "saa", "saa_blind") if k in results]):
     delta = None if key == "prop" else f"{100 * (results[key]['delay'] / results['prop']['delay'] - 1):+.0f} % gegen Praxisregel"
     col.metric(C.METHOD_LABELS[key], f"{results[key]['delay']:.2f} min", delta=delta, delta_color="inverse",
-               help="Mittlere gewichtete Verspätung an frischen Tagen (nicht den Planungstagen). Delta = dieser Wert gegen die Praxisregel.")
+               help="Mittlere gewichtete Verspätung an Out-of-Sample-Tagen (nicht den Planungstagen). Delta = dieser Wert gegen die Praxisregel.")
 for state, text in messages(run, settings):
     (st.success if state == "success" else st.warning if state == "warning" else st.info)(f"💡 {text}")
 
@@ -124,7 +124,7 @@ for key in ("none", "prop", "risk", "saa", "saa_blind"):
         rows.append({"Verfahren": "ohne Reserve" if key == "none" else C.METHOD_LABELS[key], "Verspätung (min)": round(r["delay"], 2), "pünktlich (≤ 3 min)": f"{100 * r['punct']:.0f} %",
                      "Abschnitte mit Reserve": sum(1 for x in r["alloc"] if x > 0), "Reserve je Abschnitt (min)": " ".join(f"{x / C.UNITS_PER_MIN:.1f}" for x in r["alloc"])})
 st.dataframe(pd.DataFrame(rows), width="stretch", hide_index=True)
-st.caption("Jede Reserve wird an 6000 frischen Tagen bewertet, die das Optimum nicht gesehen hat; mit denselben Zufallszahlen für alle Verfahren. Die Reserve ist in Zehntelminuten verteilt, Summe = Budget.")
+st.caption("Jede Reserve wird an 6000 Out-of-Sample-Tagen bewertet, die das Optimum nicht gesehen hat; mit denselben Zufallszahlen für alle Verfahren. Die Reserve ist in Zehntelminuten verteilt, Summe = Budget.")
 
 st.markdown("**Die Reserve je Abschnitt**")
 st.plotly_chart(build_allocation_bars(run), width="stretch", key=f"alloc_{settings}")
@@ -140,7 +140,7 @@ with c2:
 view = st.radio("Reserveplan für den PDF-Export", C.VIEW_OPTIONS, key="view_select", horizontal=True, format_func=lambda k: C.METHOD_LABELS[k],
                 help="Reine Anzeigewahl: welches Verfahren in den PDF-Plan kommt (keine Einstellung der Rechnung).")
 summary_lines = [f"{cfg['n']} Abschnitte, {run['B'] / C.UNITS_PER_MIN:.1f} min Reserve, {settings['trains']} Züge, Wertung: {C.SCORE_LABELS[settings['score']]}",
-                 f"Verfahren: {C.METHOD_LABELS[view]}, mittlere Verspätung {results[view]['delay']:.2f} min, {100 * results[view]['punct']:.0f} % pünktlich (frische Tage)."]
+                 f"Verfahren: {C.METHOD_LABELS[view]}, mittlere Verspätung {results[view]['delay']:.2f} min, {100 * results[view]['punct']:.0f} % pünktlich (Out-of-Sample-Tage)."]
 st.download_button("📄 Reserveplan als PDF herunterladen", data=generate_plan_pdf(cfg, results[view]["alloc"], "Reserveplan", summary_lines), file_name="reserveplan.pdf", mime="application/pdf",
                    key="pdf_download")
 
@@ -150,7 +150,7 @@ st.subheader("📐 Was die Messreihe zeigt")
 variants = R.all_variants(res)
 byname = {v["name"]: v for v in variants}
 std = byname["Standard"]
-st.caption(f"Vorgerechnet (tools/sweep.py): {std['n']} Strecken je Variante, Bewertung an frischen Tagen, Mittel ± Standardfehler über die Strecken; Praxisregel, risikoproportionale Regel und Optimum.")
+st.caption(f"Vorgerechnet (tools/sweep.py): {std['n']} Strecken je Variante, Bewertung an Out-of-Sample-Tagen, Mittel ± Standardfehler über die Strecken; Praxisregel, risikoproportionale Regel und Optimum.")
 d1, d2, d3, d4 = st.columns(4)
 d1.metric("Praxisregel über Optimum", f"{std['over_prop']:.0f} ± {std['over_prop_se']:.0f} %", help="Standardfall, 5 % Budget, 5 Züge: Mittel der Verspätung gegen das Optimum (Basis = Optimum).")
 d2.metric("Risikoproportional über Optimum", f"{std['over_risk']:.0f} ± {std['over_risk_se']:.0f} %")
@@ -169,7 +169,7 @@ st.plotly_chart(build_variant_bars(variants), width="stretch", key="sweep_varian
 st.markdown("**Planungstage: Vorsprung und Selbsttäuschung**")
 data_rows = [byname[n] for n in ("25 Planungsszenarien", "50 Planungsszenarien", "100 Planungsszenarien", "Standard", "400 Planungsszenarien")]
 st.plotly_chart(build_data_curve(data_rows), width="stretch", key="sweep_data")
-st.caption("Je weniger Tage das Optimum sieht, desto besser wirkt es auf diesen Tagen und desto weniger davon hält an frischen Tagen (rote Kurve: um wie viel die Planung besser aussieht als die Wirklichkeit).")
+st.caption("Je weniger Tage das Optimum sieht, desto besser wirkt es auf diesen Tagen und desto weniger davon hält an Out-of-Sample-Tagen (rote Kurve: um wie viel die Planung besser aussieht als die Wirklichkeit).")
 st.dataframe(pd.DataFrame([{"Variante": v["name"], "Praxisregel über Opt.": f"{v['over_prop']:.1f} ± {v['over_prop_se']:.1f} %", "risikoprop. über Opt.": f"{v['over_risk']:.1f} ± {v['over_risk_se']:.1f} %",
                             "Optimum senkt um": f"{v['gain_saa']:.1f} ± {v['gain_saa_se']:.1f} %", "pünktlich Opt.": f"{v['punct_saa']:.0f} %", "pünktlich Praxisregel": f"{v['punct_prop']:.0f} %",
                             "Schwerpunkt Opt.": f"{100 * v['centroid_saa']:.0f} %"} for v in variants]), width="stretch", hide_index=True)
@@ -189,7 +189,7 @@ with st.expander("🔧 Wie wir das erreichen – vollständiger Methodenvergleic
             "**Praxisregel:** Jeder Abschnitt bekommt Reserve im Verhältnis seiner planmäßigen Fahrzeit (der übliche Prozentzuschlag), auf Zehntelminuten gerundet. "
             "**Risikoproportional:** im Verhältnis zur erwarteten Störung je Abschnitt (Wahrscheinlichkeit mal mittlere Höhe); sie braucht Risikodaten, nutzt aber noch keine Streckenposition. "
             "**Optimum:** Das lineare Programm minimiert die mittlere gewichtete Verspätung über die Planungstage (SAA, Sample-Average-Approximation) und kennt dafür die Verspätungsfortpflanzung bis in die Folgezüge. "
-            "Es sieht nur die Planungstage; bewertet wird an frischen Tagen."
+            "Es sieht nur die Planungstage; bewertet wird an Out-of-Sample-Tagen."
         )
         st.dataframe(pd.DataFrame([{"Abschnitt": k + 1, "Fahrzeit (min)": int(cfg["r"][k]), "Störung je Zug (‰)": int(cfg["p"][k]), "mittlere Höhe (min)": cfg["mu"][k] / 10,
                                     "Engpass": "ja" if k in cfg["bott"] else "", **{C.METHOD_LABELS[m]: results[m]["alloc"][k] / C.UNITS_PER_MIN for m in ("prop", "risk", "saa")}} for k in range(cfg["n"])]),
@@ -218,7 +218,7 @@ with st.expander("🔧 Wie wir das erreichen – vollständiger Methodenvergleic
             st.caption("Die Einstellungen haben sich seit dem letzten Lauf geändert - bitte erneut lösen.")
 
     with tabs[2]:
-        st.caption("Alle Varianten der Messreihe: mittlere Verspätung je Verfahren (min, frische Tage) und Anteil pünktlicher Ankünfte.")
+        st.caption("Alle Varianten der Messreihe: mittlere Verspätung je Verfahren (min, Out-of-Sample-Tage) und Anteil pünktlicher Ankünfte.")
         st.dataframe(pd.DataFrame([{"Variante": v["name"], "ohne Reserve": round(v["delay_none"], 2), "Praxisregel": round(v["delay_prop"], 2), "risikoprop.": round(v["delay_risk"], 2),
                                     "Optimum": round(v["delay_saa"], 2), **({"Opt. ohne Störungslagen": round(v["delay_saa_blind"], 2)} if "delay_saa_blind" in v else {}),
                                     "Budget (min)": round(v["B"], 1), "Selbsttäuschung": f"{v['optimism']:.0f} %"} for v in variants]), width="stretch", hide_index=True)
@@ -235,7 +235,7 @@ Abschnitte für alle Züge dieses Tages dreimal so störanfällig.
 
 **Wertung.** Gemessen wird die mittlere Verspätung an allen Abschnittsenden aller Züge, je nach Einstellung gleich gewichtet, nur am Ziel oder mit der Streckenmitte schwerer. Pünktlich heißt höchstens {C.PUNKT} min.
 
-**Optimum.** Aus den Planungstagen entsteht ein lineares Programm; seine Lösung ist die beste Reserve für diese Tage. An {C.TEST_SCENARIOS} frischen Tagen wird jede Reserve neu bewertet, damit das Optimum nicht an seinen Planungstagen
+**Optimum.** Aus den Planungstagen entsteht ein lineares Programm; seine Lösung ist die beste Reserve für diese Tage. An {C.TEST_SCENARIOS} Out-of-Sample-Tagen wird jede Reserve neu bewertet, damit das Optimum nicht an seinen Planungstagen
 gemessen wird.
 
 **Grenzen.** Synthetische Strecken, gleiche Reserve für alle Züge, keine Überholungen, Wenden oder Dispositionseingriffe, Störungen je Zug unabhängig (außer in der Störungslage). Die Zahlen zeigen Größenordnungen auf diesen Strecken, keine

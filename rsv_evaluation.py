@@ -75,7 +75,7 @@ def messages(run: dict, settings: dict) -> list:
     used = sum(1 for x in alloc if x > 0)
     if gain >= 1.0:
         out.append(("success" if gain >= 10.0 else "info",
-                    f"Das Optimum senkt die mittlere Verspätung um {gain:.0f} % gegenüber der Praxisregel ({r['prop']['delay']:.2f} auf {r['saa']['delay']:.2f} min, frische Tage). "
+                    f"Das Optimum senkt die mittlere Verspätung um {gain:.0f} % gegenüber der Praxisregel ({r['prop']['delay']:.2f} auf {r['saa']['delay']:.2f} min, Out-of-Sample-Tage). "
                     f"Es verteilt die Reserve auf {used} von {n} Abschnitten, Schwerpunkt bei {centroid_pct(alloc):.0f} % der Strecke (Praxisregel {centroid_pct(r['prop']['alloc']):.0f} %)."))
     else:
         out.append(("info", f"Praxisregel und Optimum liegen hier gleichauf ({r['prop']['delay']:.2f} gegen {r['saa']['delay']:.2f} min): Bei so wenig Reserve gibt es kaum etwas zu verteilen."))
@@ -90,5 +90,5 @@ def messages(run: dict, settings: dict) -> list:
                             f"Plant man nach Tagen ohne Störungslage, liegt die Verspätung {loss:+.1f} % gegenüber dem Optimum, das sie kennt."))
     opt = optimism_pct(run)
     if opt >= 5.0:
-        out.append(("warning", f"Selbsttäuschung: Die {settings['data']} Planungstage versprechen {run['plan_objective']:.2f} min, frische Tage zeigen {r['saa']['delay']:.2f} min ({opt:.0f} % schlechter). Mit wenig Daten passt sich das Optimum dem Zufall dieser Tage an."))
+        out.append(("warning", f"Selbsttäuschung: Die {settings['data']} Planungstage versprechen {run['plan_objective']:.2f} min, Out-of-Sample-Tage zeigen {r['saa']['delay']:.2f} min ({opt:.0f} % schlechter). Mit wenig Daten passt sich das Optimum dem Zufall dieser Tage an."))
     return out

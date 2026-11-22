@@ -32,7 +32,7 @@ Literatur dazu und zu Fahrzeitzuschlägen: Kroon u. a., Transportation Research 
 - **Strecke:** 12 Abschnitte (Fahrt plus Halt), planmäßige Fahrzeit 4 bis 16 min je Abschnitt (zufällig, durch den Seed bestimmt). Mehrere Züge (1 bis 8) fahren nacheinander; zwei Abschnitte sind Engpässe ohne Zugfolge-Spielraum,
   an den übrigen Abschnittsenden beträgt er 1, 2 oder 4 min.
 - **Störungen:** je Zug und Abschnitt mit 3 bis 12 % Wahrscheinlichkeit, Höhe geometrisch verteilt (Mittel 1,8 bis 4,2 min), gekappt bei 60 min. Alles ganzzahlig mit **SplitMix64** (`rsv_rng.py`), Zufallszahlen für
-  Planungstage und frische Tage unabhängig. **Störungslage:** an 10 % bzw. 30 % der Tage ist die Wahrscheinlichkeit in vier benachbarten Abschnitten für alle Züge dreimal so hoch.
+  Planungstage und Out-of-Sample-Tage unabhängig. **Störungslage:** an 10 % bzw. 30 % der Tage ist die Wahrscheinlichkeit in vier benachbarten Abschnitten für alle Züge dreimal so hoch.
 - **Fortpflanzung:** `A[j,k] = max(0, A[j,k-1] + e[j,k] - a[k], A[j-1,k] - g[k])` mit Störung `e`, Reserve `a` (für alle Züge gleich) und Zugfolge-Spielraum `g`.
 - **Wertung:** mittlere Verspätung an allen Abschnittsenden aller Züge: alle gleich, nur die Endankunft, oder Fahrgastlast (Gewicht min(k+1, n−k), Mitte schwerer). Pünktlich heißt höchstens 3 min.
 - **Budget:** 1 bis 10 % der Fahrzeit in Zehntelminuten (auf 0,1 min gerundet); Mindestanteil je Abschnitt 0, 50 oder 75 % seines proportionalen Anteils.
@@ -42,14 +42,14 @@ Literatur dazu und zu Fahrzeitzuschlägen: Kroon u. a., Transportation Research 
 - **Praxisregel** und **risikoproportional** (`rsv_model.method_allocation`): Reserve proportional zur Fahrzeit bzw. zu Störungswahrscheinlichkeit mal mittlerer Höhe, oberhalb der Mindestreserve, auf Zehntelminuten gerundet
   (größter Rest).
 - **Optimum** (`rsv_saa.py`): lineares Programm über S Planungstage (SAA), Epigraphformulierung der max-Beziehungen, HiGHS. Das Problem ist konvex (Maximum affiner Funktionen), das LP also das echte Minimum über alle Reserven
-  für diese Tage; die Ecke ist in Zehntelminuten ganzzahlig (sonst ein MILP). **Bewertet wird jede Reserve an 6000 frischen Tagen**, die das Optimum nicht gesehen hat, mit denselben Zufallszahlen für alle Verfahren.
+  für diese Tage; die Ecke ist in Zehntelminuten ganzzahlig (sonst ein MILP). **Bewertet wird jede Reserve an 6000 Out-of-Sample-Tagen**, die das Optimum nicht gesehen hat, mit denselben Zufallszahlen für alle Verfahren.
 - **Optimum ohne Störungslagen:** dasselbe LP, geplant nach Tagen ohne Störungslage, bewertet an Tagen mit Störungslage.
 - **Vorgerechnete Messreihe** (`tools/sweep.py` → `data/rsv_results.json`, rund 3,5 Minuten parallel): 19 Varianten mit je 40 Strecken (Seeds 100–139). Der Standardfall und die Planungstage-Reihe (25, 50, 100, 400) mitteln je
   Strecke über 5 Planungsmengen. Live läuft das Optimum für die gewählte Strecke; der Exakt-Tab löst es mit 1000 Planungstagen.
 
 ## Befunde (gemessen, keine Behauptungen)
 
-Alle Zahlen stehen in `tests/test_claims.py`. 40 Strecken je Variante (Seeds 100–139), Mittel ± Standardfehler über die Strecken, bewertet an frischen Tagen; **Verspätung über dem Optimum** (Basis = Optimum) bzw.
+Alle Zahlen stehen in `tests/test_claims.py`. 40 Strecken je Variante (Seeds 100–139), Mittel ± Standardfehler über die Strecken, bewertet an Out-of-Sample-Tagen; **Verspätung über dem Optimum** (Basis = Optimum) bzw.
 „Optimum senkt um“ (Basis = Praxisregel).
 
 | Frage | Befund |
@@ -90,7 +90,7 @@ python -m pytest tests -q
 | `rsv_constants.py` | feste Annahmen, Regler-Stufen, Presets, Messreihen-Varianten |
 | `rsv_rng.py`, `rsv_model.py` | SplitMix64; Strecke, Störungen, Fortpflanzung, Faustregeln |
 | `rsv_saa.py` | LP der Sample-Average-Approximation (Optimum) |
-| `rsv_evaluation.py` | Live-Rechnung, Bewertung an frischen Tagen, Meldungen |
+| `rsv_evaluation.py` | Live-Rechnung, Bewertung an Out-of-Sample-Tagen, Meldungen |
 | `rsv_results.py`, `rsv_stories.py`, `rsv_presets.py` | Auswertung der Messreihe; Preset-Kriterien; Permalink und Presets |
 | `rsv_visualization.py`, `rsv_pdf_export.py` | Plotly-Figuren; Reserveplan als PDF |
 | `data/rsv_results.json` | Ergebnisse der Messreihe |

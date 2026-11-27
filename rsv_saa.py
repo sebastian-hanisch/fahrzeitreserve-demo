@@ -58,7 +58,7 @@ def optimal_reserve(E: np.ndarray, g: np.ndarray, B: int, w: np.ndarray, lo: np.
     if np.abs(a - np.round(a)).max() < 1e-6:
         return np.round(a), float(res.fun) / unit
     integrality = np.concatenate([np.ones(n), np.zeros(nA)])
-    out = milp(c, constraints=[LinearConstraint(A_ub, -np.inf, b_ub), LinearConstraint(A_eq, B, B)], integrality=integrality, bounds=Bounds(lower, upper), options={"time_limit": 60.0})
-    if out.x is None:
-        raise RuntimeError("MILP ohne Lösung")
+    out = milp(c, constraints=[LinearConstraint(A_ub, -np.inf, b_ub), LinearConstraint(A_eq, B, B)], integrality=integrality, bounds=Bounds(lower, upper), options={"mip_rel_gap": 0.0, "time_limit": 60.0})
+    if out.status != 0 or out.x is None:
+        raise RuntimeError(f"Reserve-MILP: Optimum nicht bewiesen ({out.message})")
     return np.round(out.x[:n]), float(out.fun) / unit

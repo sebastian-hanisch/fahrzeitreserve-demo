@@ -76,7 +76,7 @@ init_session_state_defaults()
 with st.sidebar:
     st.header("⚙️ Einstellungen")
     st.slider("Reservebudget (% der Fahrzeit)", C.BUDGET_MIN, C.BUDGET_MAX, key="budget_slider",
-              help="Gesamte Reserve in Prozent der planmäßigen Fahrzeit, in ganzen Minuten gerundet auf 0,1 min; sie wird auf die Abschnitte verteilt.")
+              help="Gesamte Reserve in Prozent der planmäßigen Fahrzeit, auf 0,1 min gerundet; sie wird in Zehntelminuten auf die Abschnitte verteilt.")
     st.select_slider("Züge hintereinander", options=C.TRAINS_OPTIONS, key="trains_select",
                      help="Zahl der Züge, die dieselbe Strecke nacheinander befahren. Mit mehr Zügen überträgt sich Verspätung stärker.")
     st.select_slider("Zugfolge-Spielraum", options=C.GAP_OPTIONS, key="gap_select", format_func=lambda m: f"{m} min",

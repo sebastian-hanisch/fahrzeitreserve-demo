@@ -14,8 +14,12 @@ verteilt werden; jede Reserve nimmt Verspätung auf, die sich sonst entlang der 
 
 Wo gehört die Reserve hin, wenn man nur ein festes Budget verteilen darf? Verwandt, aber eine andere Frage: [bullwhip-demo](https://github.com/sebastian-hanisch/bullwhip-demo) zeigt, dass sich Schwankung entlang einer
 Kette verstärkt; [robuste-kaiplatz-demo](https://github.com/sebastian-hanisch/robuste-kaiplatz-demo) stellt einen Gesamtpuffer gegen Neuplanung. Hier ist die Entscheidung die **Allokation** eines Budgets entlang einer Kette,
-gemessen gegen die Praxisregel. Das Ergebnis ist qualitativ kein Neuland der Forschung (aus der Fließband-Literatur ist die „storage bowl“-Aussage bekannt, dass Puffer in der Mitte statt gleichmäßig stehen sollen;
-Literatur dazu und zu Fahrzeitzuschlägen: Kroon u. a., Transportation Research Part B 42(6), 2008; Goverde, Transportation Research Part B 41(2), 2007), aber im Portfolio neu.
+gemessen gegen die Praxisregel.
+
+Die Buckelform bei gleicher Wertung aller Halte ist nicht neu. Vromans (Dissertation, Erasmus-Universität Rotterdam 2005, Abschnitt 4.3, [frei verfügbar](https://repub.eur.nl/pub/6773/)) findet für eine Zuglinie aus
+3 bis 25 gleich gewichteten, gleich exponentialverteilt gestörten Fahrten, deren Gesamtzuschlag der erwarteten Gesamtstörung entspricht: Für die kleinste mittlere Ankunftsverspätung bekommt die erste Fahrt wenig Zuschlag,
+die folgenden mehr und die letzten fast nichts. Kroon u. a. (ERIM-Bericht ERS-2006-067-LIS, Abschnitt 2, [frei verfügbar](https://repub.eur.nl/pub/8291)) zeigen für nur zwei gleiche, exponentiell gestörte Fahrten und dasselbe
+Ziel, dass die erste mehr als die Hälfte des Zuschlags bekommen soll.
 
 ## Befunde und Korrekturen gegenüber dem Plan
 
